@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -37,8 +38,8 @@ namespace GameProject {
             Rectangle window;
 
             if (LimitY.HasValue) {
-                Vector2 max = CameraWrapper.Camera.WorldToScreen(0, LimitY.Value, Z);
-                window = new Rectangle(0, (int)max.Y, view.Width, view.Height - (int)max.Y);
+                int top = (int)MathF.Ceiling(CameraWrapper.Camera.WorldToScreen(0, LimitY.Value, Z).Y);
+                window = new Rectangle(0, top, view.Width, view.Height - top);
             } else {
                 window = view;
             }

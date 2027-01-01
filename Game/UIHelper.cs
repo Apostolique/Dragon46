@@ -1,4 +1,3 @@
-using Apos.Input;
 using Apos.Shapes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -15,34 +14,34 @@ namespace GameProject
         public int Size { get; set; }
         public int Padding { get; set; }
 
-        public void CenterX(GraphicsDevice graphics)
+        public void CenterX()
         {
-            Position.X = (graphics.PresentationParameters.BackBufferWidth / 2) - (Width / 2);
+            Position.X = (Stage.Width / 2) - (Width / 2);
         }
 
-        public void CenterY(GraphicsDevice graphics)
+        public void CenterY()
         {
-            Position.Y = (graphics.PresentationParameters.BackBufferHeight / 2) - (Height / 2);
+            Position.Y = (Stage.Height / 2) - (Height / 2);
         }
 
-        public void PinLeft(GraphicsDevice graphics, int offset = 0)
+        public void PinLeft(int offset = 0)
         {
             Position.X = 0 + offset;
         }
 
-        public void PinRight(GraphicsDevice graphics, int offset = 0)
+        public void PinRight(int offset = 0)
         {
-            Position.X = graphics.PresentationParameters.BackBufferWidth - Width - offset;
+            Position.X = Stage.Width - Width - offset;
         }
 
-        public void PinTop(GraphicsDevice graphics, int offset = 0)
+        public void PinTop(int offset = 0)
         {
             Position.Y = 0 + offset;
         }
 
-        public void PinBottom(GraphicsDevice graphics, int offset = 0)
+        public void PinBottom(int offset = 0)
         {
-            Position.Y = graphics.PresentationParameters.BackBufferHeight - Height - offset;
+            Position.Y = Stage.Height - Height - offset;
         }
     }
 
@@ -90,35 +89,15 @@ namespace GameProject
             Height = (int)textSize.Y + (padding * 2);
         }
 
-        public bool Draw(ShapeBatch shapeBatch, Vector2 mousePosition)
+        public void Draw(ShapeBatch shapeBatch, bool hover)
         {
-            var hover = PointInButton(mousePosition);
-
             UIHelper.DrawText(shapeBatch, Text, Position, hover ? hoverColour : colour, Size, Padding);
-
-            if (Triggers.MouseLeftClick.Released() && hover)
-            {
-                OnClick?.Invoke();
-                return true;
-            }
-
-            return false;
         }
 
-        public bool PointInButton(Vector2 point)
+        public float DistanceTo(Vector2 point)
         {
-            var buttonRect = new Rectangle((int)Position.X, (int)Position.Y, Width, Height);
-
-            if (point.X < buttonRect.X)
-                return false;
-            if (point.Y < buttonRect.Y)
-                return false;
-            if (point.X > (buttonRect.X + buttonRect.Width))
-                return false;
-            if (point.Y > (buttonRect.Y + buttonRect.Height))
-                return false;
-
-            return true;
+            var closest = Vector2.Clamp(point, Position, Position + new Vector2(Width, Height));
+            return Vector2.Distance(point, closest);
         }
     }
 
@@ -126,6 +105,12 @@ namespace GameProject
     {
         private static readonly Color _textBackground = new Color(0, 0, 0, 120);
 
+        /// <summary>
+        /// How far outside of a button a finger can land, in stage units.
+        /// </summary>
+        private const float _touchReach = 40f;
+
+        private static UIButton _hovered;
         private static List<UIButton> _buttons = new List<UIButton>();
         private static List<UILabel> _labels = new List<UILabel>();
 
@@ -136,12 +121,38 @@ namespace GameProject
             ShapeBatch = new ShapeBatch(graphics);
         }
 
-        public static void Draw(ShapeBatch shapeBatch)
+        public static void Update()
         {
-            var mousePosition = new Vector2(InputHelper.NewMouse.X, InputHelper.NewMouse.Y);
+            _hovered = Cursor.IsPointing ? FindButton(Cursor.Position, Cursor.IsTouch ? _touchReach : 0f) : null;
+
+            if (Cursor.Clicked)
+                _hovered?.OnClick?.Invoke();
+        }
+
+        /// <summary>
+        /// Finds the closest button within reach of a point.
+        /// </summary>
+        private static UIButton FindButton(Vector2 point, float reach)
+        {
+            UIButton closest = null;
 
             for (var i = 0; i < _buttons.Count; i++)
-                _buttons[i]?.Draw(shapeBatch, mousePosition);
+            {
+                var distance = _buttons[i].DistanceTo(point);
+                if (distance > reach)
+                    continue;
+
+                closest = _buttons[i];
+                reach = distance;
+            }
+
+            return closest;
+        }
+
+        public static void Draw(ShapeBatch shapeBatch)
+        {
+            for (var i = 0; i < _buttons.Count; i++)
+                _buttons[i].Draw(shapeBatch, _buttons[i] == _hovered);
 
             for (var i = 0; i < _labels.Count; i++)
                 _labels[i]?.Draw(shapeBatch);
@@ -158,6 +169,7 @@ namespace GameProject
 
         public static void Clear()
         {
+            _hovered = null;
             _buttons.Clear();
             _labels.Clear();
         }

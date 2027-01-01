@@ -4,11 +4,12 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Media;
 
 namespace GameProject {
     public enum SoundType
     {
-        Music, SFX, UI
+        SFX, UI
     }
 
     public static class Assets {
@@ -20,12 +21,21 @@ namespace GameProject {
 
         public static void UpdateVolume()
         {
-            SoundManager.SetVolume((int)SoundType.Music, MusicVolume);
+            MediaPlayer.Volume = MusicVolume;
             SoundManager.SetVolume((int)SoundType.SFX, SFXVolume);
             var uiVolume = (SFXVolume == 0 ? 0 : SFXVolume + 0.2f);
             if (uiVolume > 1)
                 uiVolume = 1;
             SoundManager.SetVolume((int)SoundType.UI, uiVolume);
+        }
+
+        public static void PlayMusic()
+        {
+            if (MediaPlayer.Queue.ActiveSong == Music)
+                return;
+
+            MediaPlayer.IsRepeating = true;
+            MediaPlayer.Play(Music);
         }
 
         public static void Setup(ContentManager content) {
@@ -39,6 +49,7 @@ namespace GameProject {
             foreach (var sound in _sounds)
                 content.Load<SoundEffect>(sound);
 
+            Music = content.Load<Song>("music_test");
             Infinite = content.Load<Effect>("infinite");
             Sky = content.Load<Texture2D>("sky");
             Mountains = content.Load<Texture2D>("mountains_2");
@@ -161,7 +172,6 @@ namespace GameProject {
         }
 
         private static readonly string[] _sounds = {
-            "music_test",
             "sfx_archer",
             "sfx_brute",
             "sfx_cleric",
@@ -173,6 +183,7 @@ namespace GameProject {
             "sfx_wizard",
         };
 
+        public static Song Music;
         public static Effect Infinite;
         public static Texture2D Sky;
         public static Texture2D Mountains;

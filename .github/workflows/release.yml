@@ -9,13 +9,13 @@ env:
   ITCH_USER_NAME: apos
   ITCH_GAME_NAME: lookingforgroup
   DESKTOP_PATH: Platforms/DesktopGL
-  WEB_PATH: Platforms/BlazorGL.KNI
+  WEB_PATH: Platforms/WebGL2
 
 jobs:
   build:
 
-    # Windows, because both MonoGame and KNI compile infinite.fx with the DirectX shader
-    # compiler. On Linux that needs a Wine setup for MonoGame, and KNI has none.
+    # Windows, because MonoGame compiles infinite.fx with the DirectX shader compiler. On Linux
+    # that needs a Wine setup.
     runs-on: windows-latest
 
     defaults:
@@ -30,6 +30,11 @@ jobs:
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '10.0.x'
+    # The web build compiles MonoGame's native runtime into its WebAssembly module. The
+    # runner image can carry a newer SDK than the project targets, and the workload's name
+    # depends on that pairing, so the project says what it needs.
+    - name: Install WebAssembly build tools
+      run: dotnet workload restore ${{ env.WEB_PATH }}/WebGL2.csproj
     - name: Get version from tag
       run: |
         TAGVERSION=$(git describe --tags --abbrev=0)

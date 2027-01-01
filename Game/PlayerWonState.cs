@@ -14,25 +14,26 @@ namespace GameProject
             UIHelper.Clear();
 
             var titleLabel = new UILabel("You Won!", 60, 5);
-            titleLabel.PinTop(graphics, 50);
-            titleLabel.CenterX(graphics);
+            titleLabel.PinTop(50);
+            titleLabel.CenterX();
 
             var startButton = new UIButton("> Back to Menu", 42, 5)
             {
                 OnClick = () => { _newState = GameStateType.MainMenu; }
             };
-            startButton.CenterX(graphics);
+            startButton.CenterX();
             startButton.Position.Y = 350;
 
             var exitButton = new UIButton("> Exit Game", 42, 5)
             {
                 OnClick = () => { GameRoot.Instance.ExitGame(); }
             };
-            exitButton.CenterX(graphics);
+            exitButton.CenterX();
             exitButton.Position.Y = 425;
 
             UIHelper.AddButton(startButton);
-            UIHelper.AddButton(exitButton);
+            if (GameRoot.CanExit)
+                UIHelper.AddButton(exitButton);
             UIHelper.AddLabel(titleLabel);
         }
 

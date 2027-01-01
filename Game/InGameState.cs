@@ -22,9 +22,9 @@ namespace GameProject
             {
                 OnClick = () => { _newState = GameStateType.MainMenu; }
             };
-            startButton.CenterX(graphics);
-            startButton.PinTop(graphics, 50);
-            startButton.PinRight(graphics, 50);
+            startButton.CenterX();
+            startButton.PinTop(50);
+            startButton.PinRight(50);
 
             UIHelper.AddButton(startButton);
         }

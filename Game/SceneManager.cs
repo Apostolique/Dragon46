@@ -1,4 +1,3 @@
-using Apos.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -153,89 +152,64 @@ namespace GameProject
 
         public void CheckInput()
         {
-            if (Triggers.PlayerSkill1.Released())
-            {
-                _uiManager.PlayerSelectedAbility = 1;
-                _playerSelectedAbility = _playerAbilities[0];
-            }
-            else if (Triggers.PlayerSkill2.Released())
-            {
-                _uiManager.PlayerSelectedAbility = 2;
-                _playerSelectedAbility = _playerAbilities[1];
-            }
-            else if (Triggers.PlayerSkill3.Released())
-            {
-                _uiManager.PlayerSelectedAbility = 3;
-                _playerSelectedAbility = _playerAbilities[2];
-            }
-            else if (Triggers.PlayerSkill4.Released())
-            {
-                _uiManager.PlayerSelectedAbility = 4;
-                _playerSelectedAbility = _playerAbilities[3];
-            }
-            else if (Triggers.PlayerSkill5.Released())
-            {
-                _uiManager.PlayerSelectedAbility = 5;
-                _playerSelectedAbility = _playerAbilities[4];
-            }
-
-            var mousePosition = new Vector2(InputHelper.NewMouse.X, InputHelper.NewMouse.Y);
+            for (var i = 0; i < _playerAbilities.Count; i++)
+                if (Triggers.PlayerSkills[i].Released())
+                    SelectAbility(i);
 
             for (var i = 0; i < _characters.Count; i++)
                 _characters[i].Hover = false;
 
-            List<Character> hoverCharacters = new List<Character>();
+            if (!Cursor.IsPointing)
+                return;
 
-            for (var i = 0; i < _characters.Count; i++)
-                if (_characters[i].PointInCharacter(mousePosition))
-                    hoverCharacters.Add(_characters[i]);
+            var mousePosition = Cursor.Position;
 
-            hoverCharacters.Sort((i, j) => i.CollisionOrder.CompareTo(j.CollisionOrder));
-            if (hoverCharacters.Count > 0)
-                hoverCharacters[0].Hover = true;
-
-            if (!_player.IsCasting && !_encounterTransition)
+            // The abilities are drawn over the characters, so they get the click first.
+            var hoveredAbility = _uiManager.FindAbility(mousePosition);
+            if (hoveredAbility > -1)
             {
-                if (_playerSelectedAbility != null)
-                {
-                    if (Triggers.MouseLeftClick.Released())
-                    {
-                        List<Character> clickedCharacters = new List<Character>();
-
-                        for (var i = 0; i < _characters.Count; i++)
-                            if (_characters[i].PointInCharacter(mousePosition))
-                                clickedCharacters.Add(_characters[i]);
-
-                        var abilityCast = false;
-
-                        clickedCharacters.Sort((i, j) => i.CollisionOrder.CompareTo(j.CollisionOrder));
-
-                        for (var i = 0; i < clickedCharacters.Count; i++)
-                        {
-                            var clickedCharacter = clickedCharacters[i];
-                            if (clickedCharacter != null && !abilityCast)
-                            {
-                                if (_playerSelectedAbility.TargetFriendly && clickedCharacter.Enemy)
-                                    return;
-                                if (!_playerSelectedAbility.TargetFriendly && !clickedCharacter.Enemy)
-                                    return;
-
-                                var abilityTimer = new AbilityTimer(_player, clickedCharacter, _playerSelectedAbility);
-                                _player.CastAbility(abilityTimer);
-                                Assets.SoundManager.PlaySound("sfx_player", (int)SoundType.UI);
-                                _uiManager.PlayerSelectedAbility = -1;
-                                _playerSelectedAbility = null;
-                                abilityCast = true;
-                            }
-                        }
-                    }
-                }
+                if (Cursor.Clicked)
+                    SelectAbility(hoveredAbility);
+                return;
             }
+
+            var target = FindCharacter(mousePosition);
+            if (target == null)
+                return;
+
+            target.Hover = true;
+
+            if (!Cursor.Clicked || _playerSelectedAbility == null || _player.IsCasting || _encounterTransition)
+                return;
+            if (_playerSelectedAbility.TargetFriendly == target.Enemy)
+                return;
+
+            _player.CastAbility(new AbilityTimer(_player, target, _playerSelectedAbility));
+            Assets.SoundManager.PlaySound("sfx_player", (int)SoundType.UI);
+            SelectAbility(-1);
+        }
+
+        /// <summary>
+        /// Finds the character under a point. Characters overlap, so a mouse gets the one in front
+        /// while a finger, which is less precise, gets the one it's closest to the middle of.
+        /// </summary>
+        protected Character FindCharacter(Vector2 point)
+        {
+            return _characters
+                .Where(c => !c.Dead && c.PointInCharacter(point))
+                .OrderBy(c => Cursor.IsTouch ? Math.Abs(c.DrawPosition.X - point.X) : c.CollisionOrder)
+                .FirstOrDefault();
+        }
+
+        protected void SelectAbility(int index)
+        {
+            _uiManager.PlayerSelectedAbility = index;
+            _playerSelectedAbility = index > -1 ? _playerAbilities[index] : null;
         }
 
         public void DrawGame()
         {
-            _spriteBatch.Begin(sortMode: SpriteSortMode.Deferred, blendState: BlendState.AlphaBlend, samplerState: SamplerState.PointClamp);
+            _spriteBatch.Begin(sortMode: SpriteSortMode.Deferred, blendState: BlendState.AlphaBlend, samplerState: SamplerState.LinearClamp, transformMatrix: Stage.View);
 
             for (var i = 0; i < _characters.Count; i++)
             {
@@ -249,7 +223,7 @@ namespace GameProject
         public void DrawUI()
         {
             var shapeBatch = UIHelper.ShapeBatch;
-            shapeBatch.Begin();
+            shapeBatch.Begin(Stage.View);
 
             _uiManager.Draw(shapeBatch, _characters);
 
