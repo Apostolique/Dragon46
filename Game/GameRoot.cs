@@ -1,12 +1,16 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using System;
 using Apos.Input;
 
 namespace GameProject {
     public class GameRoot : Game
     {
         public static GameRoot Instance;
+
+        /// <summary>A page can't close itself, and phones have their own way to leave a game.</summary>
+        public static readonly bool CanExit = !OperatingSystem.IsBrowser() && !OperatingSystem.IsAndroid();
 
         protected GameState _currentState;
         protected GraphicsDeviceManager _graphics;
@@ -46,12 +50,21 @@ namespace GameProject {
 
         protected override void Initialize()
         {
-            // TODO: Add your initialization logic here
-            //Window.AllowUserResizing = true;
-            Window.AllowUserResizing = false;
+            Window.AllowUserResizing = true;
 
-            _graphics.PreferredBackBufferWidth = 1600;
-            _graphics.PreferredBackBufferHeight = 900;
+            // Android puts black bars around any other size than the screen's.
+            if (OperatingSystem.IsAndroid())
+            {
+                var screen = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+                _graphics.PreferredBackBufferWidth = Math.Max(screen.Width, screen.Height);
+                _graphics.PreferredBackBufferHeight = Math.Min(screen.Width, screen.Height);
+                _graphics.IsFullScreen = true;
+            }
+            else
+            {
+                _graphics.PreferredBackBufferWidth = Stage.Width;
+                _graphics.PreferredBackBufferHeight = Stage.Height;
+            }
             _graphics.ApplyChanges();
 
             base.Initialize();
@@ -80,10 +93,18 @@ namespace GameProject {
 
             InputHelper.UpdateSetup(gameTime);
 
-            //if (Triggers.Quit.Pressed())
-            //    Exit();
+            Cursor.Update();
+            UIHelper.Update();
 
             var nextState = _currentState.Update(gameTime);
+
+            if (OperatingSystem.IsAndroid() && Triggers.Back.Pressed())
+            {
+                if (_currentState is MainMenuState)
+                    Exit();
+                else
+                    nextState = GameStateType.MainMenu;
+            }
 
             switch (nextState)
             {
@@ -143,12 +164,12 @@ namespace GameProject {
 
             _currentState.Draw();
 
-            _spriteBatch.Begin(sortMode: SpriteSortMode.Deferred, blendState: BlendState.AlphaBlend);
+            _spriteBatch.Begin(sortMode: SpriteSortMode.Deferred, blendState: BlendState.AlphaBlend, transformMatrix: Stage.View);
             ScreenEffectsManager.Draw(_spriteBatch);
             _spriteBatch.End();
 
             var shapeBatch = UIHelper.ShapeBatch;
-            shapeBatch.Begin();
+            shapeBatch.Begin(Stage.View);
             ScreenEffectsManager.DrawText(shapeBatch);
             UIHelper.Draw(shapeBatch);
             shapeBatch.End();

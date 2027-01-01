@@ -11,8 +11,8 @@ namespace GameProject {
             _s = new SpriteBatch(g);
 
             _infiniteObjects.Add(new InfiniteObjects(Assets.Sky, _furthest - 10, 100, Vector2.Zero));
-            // Cut at the top edge so the mountains don't repeat into the sky.
-            _infiniteObjects.Add(new InfiniteObjects(Assets.Mountains, _furthest, 2, new Vector2(0, -1832), -1832));
+            // Cut a texel below the top edge so the mountains don't repeat into the sky.
+            _infiniteObjects.Add(new InfiniteObjects(Assets.Mountains, _furthest, 2, new Vector2(0, -1832), -1830));
 
             var maxDepth = 0;
 

@@ -21,8 +21,8 @@ namespace GameProject
             UIHelper.Clear();
 
             var titleLabel = new UILabel("Settings", 60, 5);
-            titleLabel.PinTop(graphics, 50);
-            titleLabel.CenterX(graphics);
+            titleLabel.PinTop(50);
+            titleLabel.CenterX();
 
             _musicVolumeLabel = new UILabel("", 60, 5);
             _musicVolumeLabel.Position.Y = 350;
@@ -34,7 +34,7 @@ namespace GameProject
             {
                 OnClick = () => { _newState = GameStateType.MainMenu; }
             };
-            backButton.CenterX(graphics);
+            backButton.CenterX();
             backButton.Position.Y = 500;
 
             _musicUp = new UIButton("+", 42, 5)
@@ -101,19 +101,19 @@ namespace GameProject
             int sfxVol = (int)(100 * Assets.SFXVolume);
 
             _musicVolumeLabel.UpdateLabel("Music volume: " + musicVol.ToString(), 42, 5);
-            _musicVolumeLabel.CenterX(_graphics);
+            _musicVolumeLabel.CenterX();
 
             _sfxVolumeLabel.UpdateLabel("Effect volume: " + sfxVol.ToString(), 42, 5);
-            _sfxVolumeLabel.CenterX(_graphics);
+            _sfxVolumeLabel.CenterX();
 
-            var buttonPadding = 10;
+            var buttonPadding = 30;
             _musicUp.Position.X = _musicVolumeLabel.Position.X + _musicVolumeLabel.Width + buttonPadding;
             _musicUp.Position.Y = _musicVolumeLabel.Position.Y;
-            _musicDown.Position.X = _musicUp.Position.X + _musicUp.Width + buttonPadding;
+            _musicDown.Position.X = _musicVolumeLabel.Position.X - _musicDown.Width - buttonPadding;
             _musicDown.Position.Y = _musicVolumeLabel.Position.Y;
             _sfxUp.Position.X = _sfxVolumeLabel.Position.X + _sfxVolumeLabel.Width + buttonPadding;
             _sfxUp.Position.Y = _sfxVolumeLabel.Position.Y;
-            _sfxDown.Position.X = _sfxUp.Position.X + _sfxUp.Width + buttonPadding;
+            _sfxDown.Position.X = _sfxVolumeLabel.Position.X - _sfxDown.Width - buttonPadding;
             _sfxDown.Position.Y = _sfxVolumeLabel.Position.Y;
 
             Assets.UpdateVolume();

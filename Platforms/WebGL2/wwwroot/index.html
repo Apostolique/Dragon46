@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Looking for Group</title>
+    <link rel="icon" href="./favicon.ico">
+    <style>
+        html,
+        body {
+            margin: 0;
+            background: #000;
+            overscroll-behavior: none;
+        }
+
+        /* `vh` is the viewport with the browser's own bars hidden, so on a phone the bottom of
+           the canvas would end up behind them. `dvh` is the part actually on screen. Second, so
+           the pair before it stays the fallback for a browser that doesn't know it. */
+        #monogame-host {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            width: 100dvw;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            outline: none;
+            background: #000;
+            touch-action: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #loading,
+        #rotate,
+        #error {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            color: #d4d4d8;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            text-align: center;
+        }
+
+        #loading {
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 250ms ease-out;
+        }
+
+        /* The forest is laid out for a wide screen, so an upright phone would show it too small
+           to play. */
+        #rotate {
+            display: none;
+            font-size: 1.4em;
+        }
+
+        @media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+            #rotate {
+                display: flex;
+            }
+        }
+
+        #error { z-index: 2; }
+        #error[hidden] { display: none; }
+
+        .loading-made { font-size: 0.85em; }
+        .loading-made img { display: block; width: 9em; margin: 0.5em auto 0; }
+        .loading-text { margin-top: 0.5em; font-size: 1.8em; }
+
+        #error-message { max-width: 32em; margin: 1em; }
+        #error a { color: #d4d4d8; }
+    </style>
+</head>
+<body>
+    <main id="monogame-host">
+        <canvas id="canvas" aria-label="Looking for Group"></canvas>
+        <section id="loading" aria-label="Loading">
+            <div>
+                <div class="loading-made">Made with<a href="https://monogame.net"><img src="mglogo.svg" alt="MonoGame"></a></div>
+                <div class="loading-text" role="status">loading...</div>
+            </div>
+        </section>
+        <section id="rotate"><p>Turn your phone sideways to play.</p></section>
+        <section id="error" hidden role="alert">
+            <div>
+                <p id="error-message"></p>
+                <a href="">Reload</a>
+            </div>
+        </section>
+    </main>
+    <noscript><p>Looking for Group requires JavaScript.</p></noscript>
+
+    <script>
+        // The host drives `Game.IsActive` off the window's focus and blur events and the page's
+        // visibility, and Apos.Input gates every condition on it, so an inactive game ignores
+        // every click.
+        //
+        // In an iframe that state sticks: coming back to a backgrounded itch.io page fires no
+        // focus event on the frame, and the host's visibility check asks `document.hasFocus()`,
+        // which the frame answers no. A pointer arriving is proof the player is on the game
+        // whatever the frame thinks, so the missing focus is synthesized. The host only listens
+        // for the event, so dispatching one is enough.
+        //
+        // Mirrors the host's own flag using the same three listeners it does. The flag can read
+        // active before the host starts listening, so it only counts while the frame really has
+        // focus. A tap never gives the frame focus, so on a phone every tap sends the event.
+        var gameActive = false;
+        window.addEventListener('focus', function () { gameActive = true; });
+        window.addEventListener('blur', function () { gameActive = false; });
+        document.addEventListener('visibilitychange', function ()
+        {
+            gameActive = !document.hidden && document.hasFocus();
+        });
+
+        /// force: dispatch even when the game already reads active. For the rare transitions,
+        /// where a redundant activation is cheaper than staying wrong.
+        function gameEnsureActive(force)
+        {
+            if (document.visibilityState === 'hidden') return;
+            if (gameActive && document.hasFocus() && !force) return;
+            window.dispatchEvent(new Event('focus'));
+        }
+
+        // Deferred, so this lands after the host's own listener for the same event has had its
+        // say.
+        function gameEnsureActiveLater()
+        {
+            setTimeout(function () { gameEnsureActive(true); }, 0);
+        }
+
+        document.addEventListener('visibilitychange', function ()
+        {
+            if (document.visibilityState === 'visible') gameEnsureActiveLater();
+        });
+        window.addEventListener('pageshow', gameEnsureActiveLater);
+
+        // The game stops with the page while the music would keep going, like when a phone
+        // switches to another app.
+        document.addEventListener('visibilitychange', function ()
+        {
+            var music = document.querySelector('#monogame-host audio');
+            if (!music || !music.src) return;
+            if (document.hidden) music.pause();
+            else music.play().catch(function () { });
+        });
+        // Entering or leaving fullscreen moves focus without telling the frame about it.
+        document.addEventListener('fullscreenchange', gameEnsureActiveLater);
+        document.addEventListener('webkitfullscreenchange', gameEnsureActiveLater);
+        // Capture, so the game is active before the canvas's own handler queues the input.
+        window.addEventListener('touchstart', function () { gameEnsureActive(false); }, true);
+        window.addEventListener('mousedown', function () { gameEnsureActive(false); }, true);
+
+        // Keeps the arrows, space and the wheel from scrolling the outer page when the game is
+        // embedded in one, like on itch.io.
+        window.addEventListener('keydown', function (e)
+        {
+            if ([' ', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].indexOf(e.key) > -1)
+                e.preventDefault();
+        });
+        window.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+    </script>
+
+    <script type="module">
+        const loading = document.getElementById('loading');
+        const errorScreen = document.getElementById('error');
+        const errorMessage = document.getElementById('error-message');
+
+        function showError(message)
+        {
+            loading.remove();
+            errorMessage.textContent = message;
+            errorScreen.hidden = false;
+        }
+
+        try
+        {
+            const { start } = await import('./_monogame/monogame-web-host.js');
+            start({
+                root: document.getElementById('monogame-host'),
+                canvas: document.getElementById('canvas'),
+                onFirstFrame: () =>
+                {
+                    loading.style.opacity = '0';
+                    setTimeout(() => loading.remove(), 300);
+                },
+                onError: ({ stage, code, message }) => showError(`${stage}: ${code} - ${message}`)
+            });
+        }
+        catch (error)
+        {
+            showError(error instanceof Error ? error.message : 'Looking for Group could not start.');
+        }
+    </script>
+</body>
+</html>
